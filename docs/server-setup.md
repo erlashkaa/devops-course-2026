@@ -55,3 +55,21 @@ chmod +x scripts/audit.sh
 ```
 
 The script verifies that SSH does not use port 22, `MaxAuthTries` is `3`, and the default UFW incoming policy is `deny`.
+
+## 8. Web server
+
+- Package: `nginx` 1.24.0 from Ubuntu 24.04 repositories.
+- Active virtual host: `/etc/nginx/sites-available/devops-site`, enabled by the symbolic link in `/etc/nginx/sites-enabled/`.
+- The default Nginx virtual host is disabled.
+- Document root: `/var/www/devops-site`, owned by `devops:devops`.
+- Directory permissions: `755`; file permissions: `644`.
+- HTTP port `80` permanently redirects to HTTPS with status `301`.
+- HTTPS port: `443`; supported protocols: TLS 1.2 and TLS 1.3.
+- Certificate: `/etc/ssl/certs/devops.crt`, owner `root`, mode `644`.
+- Private key: `/etc/ssl/private/devops.key`, owner `root`, mode `600`.
+- Certificate identity: `CN=devops.local`, `SAN=DNS:devops.local`.
+- Certificate lifetime: 365 days.
+- Certificate command: `openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/devops.key -out /etc/ssl/certs/devops.crt -subj "/CN=devops.local" -addext "subjectAltName=DNS:devops.local"`.
+- WSL environment: Ubuntu under WSL 2, with `rsync 3.2.7`, SSH key copied to `~/.ssh/devops_vm_pr5`, and aliases `devops` and `devops.local`.
+- Deployment: `scripts/deploy.sh` synchronizes `site/` with `rsync --delete --chmod=D755,F644` and validates the HTTPS response with the copied certificate.
+- Recovery check: run `scripts/audit.sh`; the base checks from practical work 5 and the four Nginx checks must all pass.

@@ -65,6 +65,47 @@ fi
 printf '[3] User accounts\n'
 awk -F: '$3>=1000 && $3<65534 {printf "  %s (uid=%s)\n",$1,$3}' /etc/passwd
 
+printf '[4] Web server\n'
+
+nginx_state="$(systemctl is-active nginx 2>/dev/null || true)"
+if [[ "$nginx_state" == "active" ]]; then
+    pass "Nginx service is active"
+else
+    fail "Nginx service must be active (current: ${nginx_state:-unknown})"
+fi
+
+syntax="no"
+sudo /usr/sbin/nginx -t >/dev/null 2>&1 && syntax="yes"
+if [[ "$syntax" == "yes" ]]; then
+    pass "Nginx configuration syntax is valid"
+else
+    fail "Nginx configuration syntax must be valid"
+fi
+
+CERT_MIN_SECONDS="${CERT_MIN_SECONDS:-2592000}"
+cert_ok="no"
+if [[ "$CERT_MIN_SECONDS" =~ ^[0-9]+$ ]] && \
+   openssl x509 -in /etc/ssl/certs/devops.crt -noout -checkend "$CERT_MIN_SECONDS" >/dev/null 2>&1; then
+    cert_ok="yes"
+fi
+if [[ "$cert_ok" == "yes" ]]; then
+    pass "Certificate is valid beyond the required threshold"
+else
+    fail "Certificate expires before the required threshold"
+fi
+
+permissions_ok="no"
+if world_writable="$(find /var/www/devops-site -perm -o+w -print 2>/dev/null)" && \
+   key_permissions="$(sudo stat -c '%a' /etc/ssl/private/devops.key 2>/dev/null)" && \
+   [[ -z "$world_writable" && "$key_permissions" == "600" ]]; then
+    permissions_ok="yes"
+fi
+if [[ "$permissions_ok" == "yes" ]]; then
+    pass "No world-writable site paths; private key mode is 600"
+else
+    fail "Site paths must not be world-writable and private key mode must be 600"
+fi
+
 if (( failures == 0 )); then
     printf 'Passed: %d, failed: 0\n' "$passes"
     printf 'Audit result: SUCCESS\n'
