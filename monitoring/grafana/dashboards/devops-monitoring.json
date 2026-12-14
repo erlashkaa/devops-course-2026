@@ -52,7 +52,7 @@
       "type": "gauge"
     }
   ],
-  "refresh": "5s",
+  "refresh": "15s",
   "schemaVersion": 41,
   "tags": ["devops", "monitoring", "gabdushov"],
   "templating": {"list": []},

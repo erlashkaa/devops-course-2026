@@ -4,6 +4,8 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -56,9 +58,12 @@ services:
     restart: unless-stopped
 
   demo:
-    image: nginx:1.27-alpine
-    ports:
-      - "127.0.0.1:8081:80"
+    image: python:3.12-alpine
+    container_name: monitoring-demo
+    command: ["sh", "-c", "sleep infinity"]
+    network_mode: none
+    cpus: 0.5
+    mem_limit: 128m
     restart: unless-stopped
 
 volumes:
